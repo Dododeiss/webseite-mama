@@ -6,6 +6,13 @@ const router = express.Router();
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+// Interne Termine (z. B. Sitzungen) sehen nur angemeldete, freigegebene Benutzer.
+function isMember(req) {
+  if (!req.session || !req.session.userId) return false;
+  const u = db.prepare("SELECT approved FROM users WHERE id = ?").get(req.session.userId);
+  return !!(u && u.approved);
+}
+
 function todayZurich() {
   return new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Zurich" });
 }
@@ -20,9 +27,10 @@ router.get("/", (req, res) => {
     LEFT JOIN anmeldungen a ON a.id = events.anmeldung_id
   `;
   const params = [];
-  if (upcoming) {
-    sql += " WHERE date(events.start_date) >= date('now')";
-  }
+  const where = [];
+  if (!isMember(req)) where.push("events.visibility = 'public'");
+  if (upcoming) where.push("date(events.start_date) >= date('now')");
+  if (where.length) sql += " WHERE " + where.join(" AND ");
   sql += " ORDER BY events.start_date ASC";
 
   const rows = db.prepare(sql).all(...params);
@@ -54,7 +62,11 @@ function addOneDay(iso) {
 
 router.get("/calendar.ics", (req, res) => {
   const rows = db
-    .prepare("SELECT * FROM events ORDER BY start_date ASC")
+    .prepare(
+      isMember(req)
+        ? "SELECT * FROM events ORDER BY start_date ASC"
+        : "SELECT * FROM events WHERE visibility = 'public' ORDER BY start_date ASC"
+    )
     .all();
 
   const lines = [
@@ -73,6 +85,7 @@ router.get("/calendar.ics", (req, res) => {
     lines.push("SUMMARY:" + icsEscape(e.title));
     if (e.location) lines.push("LOCATION:" + icsEscape(e.location));
     const descParts = [];
+    if (e.visibility === "intern") descParts.push("Intern");
     if (e.category) descParts.push(e.category);
     if (e.description) descParts.push(e.description);
     if (e.link) descParts.push("Anmeldung: " + e.link);
@@ -91,6 +104,7 @@ router.get("/calendar.ics", (req, res) => {
 router.post("/", requireAuth, requireAdmin, (req, res) => {
   const { title, category, location, start_date, end_date, description, link } =
     req.body || {};
+  const visibility = req.body && req.body.intern ? "intern" : "public";
   let anmeldungId = null;
   if (req.body && req.body.anmeldung_id) {
     anmeldungId = Number(req.body.anmeldung_id);
@@ -124,8 +138,8 @@ router.post("/", requireAuth, requireAdmin, (req, res) => {
 
   const info = db
     .prepare(
-      `INSERT INTO events (title, category, location, start_date, end_date, description, link, anmeldung_id, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO events (title, category, location, start_date, end_date, description, link, anmeldung_id, visibility, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       String(title).trim(),
@@ -136,6 +150,7 @@ router.post("/", requireAuth, requireAdmin, (req, res) => {
       description ? String(description).trim() : null,
       linkValue || null,
       anmeldungId,
+      visibility,
       req.session.userId
     );
 

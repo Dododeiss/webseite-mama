@@ -2,13 +2,21 @@
   const DISZIPLINEN = [
     "Feldschiessen",
     "Feldstich",
-    "Lupi Bezirks-Einzelmatch",
+    "Lupi Bezirksmatch",
     "Bezirksverbandsschiessen",
     "Bezirkskonkurrenz",
     "Bezirksmatch",
-    "Jugend / Nachwuchs",
+    "Jugend Gewehr 300m",
+    "Goldig Züri-Träffer",
     "Sonstiges",
   ];
+  const ARTEN = [
+    ["schiessplan", "Schiessplan"],
+    ["resultat", "Resultat"],
+  ];
+  const ART_LABEL = { schiessplan: "Schiessplan", resultat: "Resultat" };
+  const SCHIESSPLAN_RE = /schiessplan|schiessdaten/i;
+  const docsById = new Map();
 
   // Ressort-Tabs zeigen das aktuelle und das letzte Jahr, ältere Jahre erscheinen im Archiv.
   const CURRENT_YEAR = new Date().getFullYear();
@@ -31,7 +39,10 @@
     try {
       const res = await fetch("/api/results");
       if (!res.ok) return [];
-      return (await res.json()).documents || [];
+      const docs = (await res.json()).documents || [];
+      docsById.clear();
+      docs.forEach((d) => docsById.set(String(d.id), d));
+      return docs;
     } catch (e) {
       return [];
     }
@@ -47,6 +58,34 @@
     }
   }
 
+  function kindChip(art) {
+    return art === "schiessplan" ? '<span class="kind-chip">Schiessplan</span>' : "";
+  }
+
+  // Schiessplan steht in jeder Liste vor den Resultaten (auch bei fest eingetragenen Dokumenten).
+  function sortKinds(root) {
+    root.querySelectorAll("ul.doc-list").forEach((ul) => {
+      const items = [...ul.children].filter((li) => li.tagName === "LI" && li.querySelector("a"));
+      if (!items.length) return;
+      items.forEach((li) => {
+        if (li.hasAttribute("data-art")) return;
+        const isPlan = SCHIESSPLAN_RE.test(li.querySelector("a").textContent);
+        li.setAttribute("data-art", isPlan ? "schiessplan" : "resultat");
+        if (isPlan) {
+          const ext = li.querySelector(".doc-ext");
+          const chip = document.createElement("span");
+          chip.className = "kind-chip";
+          chip.textContent = "Schiessplan";
+          if (ext) ext.insertAdjacentElement("beforebegin", chip);
+          else li.appendChild(chip);
+        }
+      });
+      const plans = items.filter((li) => li.getAttribute("data-art") === "schiessplan");
+      const rest = items.filter((li) => li.getAttribute("data-art") !== "schiessplan");
+      [...plans, ...rest].forEach((li) => ul.appendChild(li));
+    });
+  }
+
   function docItem(doc, isAdmin) {
     const li = document.createElement("li");
     li.setAttribute("data-dynamic", "1");
@@ -54,11 +93,14 @@
       `<a href="/result-documents/${esc(doc.filename)}" target="_blank" rel="noopener">${esc(doc.title)}</a>` +
       `<span class="doc-extras">` +
       (isRecent(doc.created_at) ? '<span class="badge-new">Neu</span>' : "") +
+      kindChip(doc.art) +
       '<span class="doc-ext">PDF</span>' +
       (isAdmin
-        ? `<button type="button" class="icon-btn" data-delete-doc="${doc.id}">Löschen</button>`
+        ? `<button type="button" class="icon-btn" data-edit-doc="${doc.id}">Bearbeiten</button>` +
+          `<button type="button" class="icon-btn" data-delete-doc="${doc.id}">Löschen</button>`
         : "") +
       `</span>`;
+    li.setAttribute("data-art", doc.art === "schiessplan" ? "schiessplan" : "resultat");
     return li;
   }
 
@@ -180,10 +222,14 @@
         li.innerHTML = `
           <input type="text" class="uploader-title" value="${esc(entry.title)}" aria-label="Titel" ${entry.state === "done" ? "disabled" : ""}>
           <input type="number" class="uploader-year" min="1900" max="2100" value="${entry.year}" aria-label="Jahr" ${entry.state === "done" ? "disabled" : ""}>
+          <select class="uploader-art" aria-label="Art" ${entry.state === "done" ? "disabled" : ""}>
+            ${ARTEN.map(([v, l]) => `<option value="${v}"${entry.art === v ? " selected" : ""}>${l}</option>`).join("")}
+          </select>
           <span class="uploader-status">${esc(entry.status || "")}</span>
           <button type="button" class="icon-btn" aria-label="Entfernen" ${entry.state === "uploading" ? "disabled" : ""}>✕</button>`;
         li.querySelector(".uploader-title").addEventListener("input", (e) => (entry.title = e.target.value));
         li.querySelector(".uploader-year").addEventListener("input", (e) => (entry.year = e.target.value));
+        li.querySelector(".uploader-art").addEventListener("change", (e) => (entry.art = e.target.value));
         li.querySelector(".icon-btn").addEventListener("click", () => {
           entries.splice(i, 1);
           render();
@@ -199,7 +245,14 @@
       );
       const skipped = fileList.length - files.length;
       files.forEach((file) =>
-        entries.push({ file, title: suggestTitle(file.name), year: suggestYear(file.name), status: "", state: "" })
+        entries.push({
+          file,
+          title: suggestTitle(file.name),
+          year: suggestYear(file.name),
+          art: SCHIESSPLAN_RE.test(file.name) ? "schiessplan" : "resultat",
+          status: "",
+          state: "",
+        })
       );
       setMessage(skipped ? `${skipped} Datei(en) übersprungen – nur PDF ist erlaubt.` : "", skipped ? "error" : "");
       render();
@@ -255,6 +308,7 @@
         fd.append("title", String(entry.title).trim());
         fd.append("jahr", entry.year);
         fd.append("disziplin", disziplin);
+        fd.append("art", entry.art || "resultat");
         try {
           const res = await fetch("/api/results", { method: "POST", body: fd });
           const data = await res.json();
@@ -297,8 +351,92 @@
     return res.ok;
   }
 
+  let editDialog = null;
+
+  function ensureEditDialog() {
+    if (editDialog) return editDialog;
+    const dlg = document.createElement("dialog");
+    dlg.className = "edit-dialog";
+    dlg.innerHTML = `
+      <form method="dialog" data-role="form">
+        <h3>Dokument bearbeiten</h3>
+        <div class="form-field"><label>Titel</label><input type="text" data-role="title"></div>
+        <div class="form-row">
+          <div class="form-field"><label>Jahr</label><input type="number" min="1900" max="2100" data-role="jahr"></div>
+          <div class="form-field"><label>Art</label>
+            <select data-role="art">${ARTEN.map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select>
+          </div>
+        </div>
+        <div class="form-field"><label>Disziplin</label>
+          <select data-role="disziplin">${DISZIPLINEN.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select>
+        </div>
+        <p class="form-message" role="alert" data-role="message"></p>
+        <div class="uploader-actions">
+          <button type="button" class="btn ghost" data-role="cancel">Abbrechen</button>
+          <button type="submit" class="btn primary" data-role="save">Speichern</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dlg);
+    dlg.querySelector('[data-role="cancel"]').addEventListener("click", () => dlg.close());
+    editDialog = dlg;
+    return dlg;
+  }
+
+  // Öffnet das Bearbeiten-Fenster; onSaved wird nach dem Speichern aufgerufen.
+  function openEdit(id, onSaved) {
+    const doc = docsById.get(String(id));
+    if (!doc || typeof HTMLDialogElement === "undefined") return;
+    const dlg = ensureEditDialog();
+    const q = (r) => dlg.querySelector('[data-role="' + r + '"]');
+    q("title").value = doc.title;
+    q("jahr").value = doc.jahr == null ? "" : doc.jahr;
+    q("art").value = doc.art === "schiessplan" ? "schiessplan" : "resultat";
+    const disz = q("disziplin");
+    if (doc.disziplin && ![...disz.options].some((o) => o.value === doc.disziplin)) {
+      const opt = document.createElement("option");
+      opt.value = doc.disziplin;
+      opt.textContent = doc.disziplin;
+      disz.appendChild(opt);
+    }
+    disz.value = doc.disziplin || "Sonstiges";
+    q("message").textContent = "";
+    q("message").className = "form-message";
+    const form = q("form");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      q("save").disabled = true;
+      try {
+        const res = await fetch("/api/results/" + doc.id, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: q("title").value,
+            jahr: q("jahr").value,
+            art: q("art").value,
+            disziplin: disz.value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Speichern fehlgeschlagen.");
+        dlg.close();
+        if (onSaved) onSaved();
+      } catch (err) {
+        q("message").className = "form-message error";
+        q("message").textContent = err.message;
+      } finally {
+        q("save").disabled = false;
+      }
+    };
+    dlg.showModal();
+  }
+
   function bindDelete(refresh) {
     document.addEventListener("click", async (event) => {
+      const edit = event.target.closest("[data-edit-doc]");
+      if (edit) {
+        openEdit(edit.getAttribute("data-edit-doc"), refresh);
+        return;
+      }
       const btn = event.target.closest("[data-delete-doc]");
       if (!btn) return;
       if (!confirm("Dieses Dokument wirklich löschen?")) return;
@@ -318,13 +456,13 @@
       const wrap = document.createElement("div");
       wrap.className = "ressort-uploads";
       wrap.innerHTML = '<div class="doc-groups" data-role="groups"></div>';
-      const title = section.querySelector(".section-title");
+      const title = section.querySelector(".section-title") || section.querySelector("h3");
       title.insertAdjacentElement("afterend", wrap);
 
       if (isAdmin) {
         const details = document.createElement("details");
         details.className = "upload-box";
-        details.innerHTML = `<summary class="btn ghost">＋ Resultat hochladen</summary>`;
+        details.innerHTML = `<summary class="btn ghost">＋ Schiessplan oder Resultat hochladen</summary>`;
         details.appendChild(buildUploader({ disziplin, onUploaded: refresh }));
         wrap.insertBefore(details, wrap.firstChild);
       }
@@ -340,7 +478,8 @@
         const visible = docs.filter(
           (d) => d.disziplin === disziplin && (d.jahr == null || d.jahr >= RESSORT_FROM_YEAR)
         );
-        if (visible.length) addToYearCards(section, groups, visible, isAdmin, sectionId !== "jugend");
+        if (visible.length) addToYearCards(section, groups, visible, isAdmin);
+        sortKinds(section);
       });
     }
 
@@ -382,6 +521,7 @@
         }
         addToYearCards(block, groups, old, isAdmin);
       });
+      sortKinds(host);
     }
 
     bindDelete(refresh);
@@ -390,7 +530,11 @@
 
   window.ResultsUI = {
     DISZIPLINEN,
+    ARTEN,
+    ART_LABEL,
     RESSORT_FROM_YEAR,
+    openEdit,
+    sortKinds,
     esc,
     isRecent,
     fetchDocs,

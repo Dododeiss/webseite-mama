@@ -35,7 +35,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -90,7 +90,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -155,12 +155,13 @@
             <tr>
               <th scope="col">Jahr</th>
               <th scope="col">Disziplin</th>
+              <th scope="col">Art</th>
               <th scope="col">Titel</th>
               <th scope="col" id="delete-col-header" style="display:none;"></th>
             </tr>
           </thead>
           <tbody id="results-body">
-            <tr><td colspan="4">Lade Resultate…</td></tr>
+            <tr><td colspan="5">Lade Resultate…</td></tr>
           </tbody>
         </table>
       </div>
@@ -241,7 +242,7 @@
     function renderResults(documents) {
       if (!documents.length) {
         resultsBody.innerHTML =
-          '<tr><td colspan="4">Noch keine Resultate hochgeladen.</td></tr>';
+          '<tr><td colspan="5">Noch keine Resultate hochgeladen.</td></tr>';
         return;
       }
       resultsBody.innerHTML = documents
@@ -250,11 +251,12 @@
         <tr>
           <td>${d.jahr || "–"}</td>
           <td>${d.disziplin ? escapeHtml(d.disziplin) : "–"}</td>
+          <td>${d.art === "schiessplan" ? '<span class="kind-chip">Schiessplan</span>' : "Resultat"}</td>
           <td>
             <a href="/result-documents/${escapeHtml(d.filename)}" target="_blank" rel="noopener">${escapeHtml(d.title)}</a>
             ${isRecent(d.created_at) ? '<span class="badge-new">Neu</span>' : ""}
           </td>
-          ${isAdmin ? `<td><button type="button" class="icon-btn" data-delete="${d.id}">Löschen</button></td>` : ""}
+          ${isAdmin ? `<td><button type="button" class="icon-btn" data-edit="${d.id}">Bearbeiten</button> <button type="button" class="icon-btn" data-delete="${d.id}">Löschen</button></td>` : ""}
         </tr>`
         )
         .join("");
@@ -268,11 +270,16 @@
         renderResults(data.documents);
       } catch (e) {
         resultsBody.innerHTML =
-          '<tr><td colspan="4">Resultate konnten nicht geladen werden (Server nicht erreichbar).</td></tr>';
+          '<tr><td colspan="5">Resultate konnten nicht geladen werden (Server nicht erreichbar).</td></tr>';
       }
     }
 
     resultsBody.addEventListener("click", async (event) => {
+      const editBtn = event.target.closest("[data-edit]");
+      if (editBtn) {
+        ResultsUI.openEdit(editBtn.getAttribute("data-edit"), loadResults);
+        return;
+      }
       const btn = event.target.closest("[data-delete]");
       if (!btn) return;
       if (!confirm("Dieses Resultat wirklich löschen?")) return;

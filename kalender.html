@@ -35,7 +35,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -90,7 +90,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -147,7 +147,15 @@
           <div class="form-row">
             <div class="form-field">
               <label for="category">Kategorie (optional)</label>
-              <input type="text" id="category" name="category" placeholder="z. B. Bezirksmatch">
+              <input type="text" id="category" name="category" list="category-list" placeholder="z. B. Bezirksmatch oder Sitzung">
+              <datalist id="category-list">
+                <option value="Sitzung"></option>
+                <option value="Feldschiessen"></option>
+                <option value="Bezirksmatch"></option>
+                <option value="Bezirkskonkurrenz"></option>
+                <option value="Bezirksverbandsschiessen"></option>
+                <option value="Jugend"></option>
+              </datalist>
             </div>
             <div class="form-field">
               <label for="location">Ort (optional)</label>
@@ -167,6 +175,9 @@
           <div class="form-field">
             <label for="description">Beschreibung (optional)</label>
             <input type="text" id="description" name="description">
+          </div>
+          <div class="form-field">
+            <label class="checkbox-row"><input type="checkbox" id="intern" name="intern"> Interner Termin (nur für angemeldete Benutzer sichtbar, z. B. Sitzung)</label>
           </div>
           <details class="punkte-details">
             <summary>Externen Anmelde-Link hinzufügen (selten nötig)</summary>
@@ -207,6 +218,7 @@
         <h2 id="events-heading">Anlässe und Termine</h2>
         <a class="btn ghost" href="/api/events/calendar.ics" download>📥 Kalender abonnieren (iCal)</a>
       </div>
+      <p class="meta intern-hint" id="intern-hint" style="display:none;">Termine mit dem Vermerk «Intern» (z. B. Sitzungen) sehen nur angemeldete Benutzer.</p>
       <div class="table-wrap">
         <table class="results-table">
           <caption>Kommende und vergangene Termine</caption>
@@ -340,7 +352,7 @@
         if (isoDate === todayIso) classes.push("today");
 
         const pills = dayEvents
-          .map((e) => `<span class="calendar-event-pill" title="${escapeHtml(e.title)}${e.location ? " – " + escapeHtml(e.location) : ""}">${escapeHtml(e.title)}</span>`)
+          .map((e) => `<span class="calendar-event-pill${e.visibility === "intern" ? " is-intern" : ""}" title="${e.visibility === "intern" ? "Intern: " : ""}${escapeHtml(e.title)}${e.location ? " – " + escapeHtml(e.location) : ""}">${e.visibility === "intern" ? "🔒 " : ""}${escapeHtml(e.title)}</span>`)
           .join("");
 
         html += `<div class="${classes.join(" ")}"><span class="calendar-daynum">${cellDate.getDate()}</span>${pills}</div>`;
@@ -397,7 +409,7 @@ function isRecent(createdAt) {
           return `
           <tr>
             <td>${dateLabel}</td>
-            <td>${escapeHtml(e.title)}${isRecent(e.created_at) ? '<span class="badge-new">Neu</span>' : ""}</td>
+            <td>${escapeHtml(e.title)}${e.visibility === "intern" ? '<span class="badge-intern">Intern</span>' : ""}${isRecent(e.created_at) ? '<span class="badge-new">Neu</span>' : ""}</td>
             <td>${e.category ? escapeHtml(e.category) : "–"}</td>
             <td>${e.location ? escapeHtml(e.location) : "–"}</td>
             <td>${participantsCell}</td>
@@ -456,6 +468,7 @@ function isRecent(createdAt) {
         description: document.getElementById("description").value.trim(),
         link: document.getElementById("link").value.trim(),
         anmeldung_id: document.getElementById("anmeldung_id").value,
+        intern: document.getElementById("intern").checked,
       };
 
       const res = await fetch("/api/events", {
@@ -472,13 +485,22 @@ function isRecent(createdAt) {
       messageEl.className = "form-message success";
       messageEl.textContent = "Termin gespeichert.";
       event.target.reset();
+      internTouched = false;
       loadEvents();
+    });
+
+    // «Sitzung» ist fast immer intern: Häkchen vorschlagen, solange es nicht von Hand geändert wurde.
+    let internTouched = false;
+    document.getElementById("intern").addEventListener("change", () => (internTouched = true));
+    document.getElementById("category").addEventListener("input", (e) => {
+      if (!internTouched) document.getElementById("intern").checked = /sitzung/i.test(e.target.value);
     });
 
     (async function init() {
       const res = await fetch("/api/auth/me");
       const data = await res.json();
       if (data.user) {
+        document.getElementById("intern-hint").style.display = "";
         if (data.user.role === "admin") {
           isAdmin = true;
           document.getElementById("admin-add").style.display = "";

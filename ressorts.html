@@ -35,7 +35,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -90,7 +90,7 @@
             <ul class="nav-dropdown-menu">
               <li><a href="ressorts.html#feldschiessen">Feldschiessen</a></li>
               <li><a href="ressorts.html#feldstich">Feldstich</a></li>
-              <li><a href="ressorts.html#lupi">Lupi Bezirks-Einzelmatch</a></li>
+              <li><a href="ressorts.html#lupi">Lupi Bezirksmatch</a></li>
               <li><a href="ressorts.html#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
               <li><a href="ressorts.html#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
               <li><a href="ressorts.html#bezirksmatch">Bezirksmatch</a></li>
@@ -137,7 +137,7 @@
     <ul class="jumplist" aria-label="Sprungnavigation Ressorts">
       <li><a href="#feldschiessen">Feldschiessen</a></li>
       <li><a href="#feldstich">Feldstich</a></li>
-      <li><a href="#lupi">Lupi Bezirks-Einzelmatch</a></li>
+      <li><a href="#lupi">Lupi Bezirksmatch</a></li>
       <li><a href="#bezirksverbandsschiessen">Bezirksverbandsschiessen</a></li>
       <li><a href="#bezirkskonkurrenz">Bezirkskonkurrenz</a></li>
       <li><a href="#bezirksmatch">Bezirksmatch</a></li>
@@ -205,7 +205,7 @@
 
     <section aria-labelledby="lupi-heading" id="lupi">
       <div class="section-title">
-        <h2 id="lupi-heading">Lupi Bezirks-Einzelmatch</h2>
+        <h2 id="lupi-heading">Lupi Bezirksmatch</h2>
       </div>
       <p class="meta">Formulare: aktuell keine publiziert.</p>
       <div class="doc-groups">
@@ -315,7 +315,7 @@
         <h2 id="jugend-heading">Jugend / Nachwuchs</h2>
       </div>
 
-      <div class="discipline-block">
+      <div class="discipline-block" id="jugend-gewehr300">
         <h3 id="gewehr300">Gewehr 300m</h3>
         <div class="card">
           <p>
@@ -344,7 +344,7 @@
         <p class="meta" style="margin-top:1.25rem;">Ältere Ranglisten: siehe <a href="archiv.html#rsp-jugend-gewehr">Archiv – Ranglisten &amp; Schiesspläne</a>.</p>
       </div>
 
-      <div class="discipline-block">
+      <div class="discipline-block" id="jugend-gzt">
         <h3 id="gzt">De Goldig Züri-Träffer</h3>
         <div class="card">
           <p>
@@ -449,11 +449,12 @@
     ResultsUI.initRessorts({
       feldschiessen: "Feldschiessen",
       feldstich: "Feldstich",
-      lupi: "Lupi Bezirks-Einzelmatch",
+      lupi: "Lupi Bezirksmatch",
       bezirksverbandsschiessen: "Bezirksverbandsschiessen",
       bezirkskonkurrenz: "Bezirkskonkurrenz",
       bezirksmatch: "Bezirksmatch",
-      jugend: "Jugend / Nachwuchs"
+      "jugend-gewehr300": "Jugend Gewehr 300m",
+      "jugend-gzt": "Goldig Züri-Träffer"
     });
   </script>
   <script>

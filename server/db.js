@@ -130,6 +130,20 @@ if (!db.prepare("PRAGMA table_info(events)").all().some((c) => c.name === "anmel
   db.exec("ALTER TABLE events ADD COLUMN anmeldung_id INTEGER REFERENCES anmeldungen(id) ON DELETE SET NULL");
 }
 
+// One-off migration: calendar events can be internal (only visible to logged-in users).
+if (!db.prepare("PRAGMA table_info(events)").all().some((c) => c.name === "visibility")) {
+  db.exec("ALTER TABLE events ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public'");
+}
+
+// One-off migration: documents are either a Schiessplan or a Resultat.
+if (!db.prepare("PRAGMA table_info(result_documents)").all().some((c) => c.name === "art")) {
+  db.exec("ALTER TABLE result_documents ADD COLUMN art TEXT NOT NULL DEFAULT 'resultat'");
+}
+// Renamed: "Lupi Bezirks-Einzelmatch" is now "Lupi Bezirksmatch".
+db.exec("UPDATE result_documents SET disziplin = 'Lupi Bezirksmatch' WHERE disziplin = 'Lupi Bezirks-Einzelmatch'");
+
+db.exec("UPDATE result_documents SET disziplin = 'Jugend Gewehr 300m' WHERE disziplin = 'Jugend / Nachwuchs'");
+
 // One-off migration: earlier versions had results.user_id (self-entry only).
 // If that old column is still around, rebuild the table with the new
 // entered_by_user_id / subject_name / subject_verein columns instead.
