@@ -139,7 +139,7 @@
         <h2 id="upload-heading">Resultate hochladen</h2>
       </div>
       <div class="form-card" style="max-width:720px;">
-        <p class="hint" style="margin-top:0;">Disziplin wählen, PDFs hineinziehen, Titel und Jahr bei Bedarf anpassen. Die Resultate erscheinen automatisch im passenden Ressort (aktuelles und letztes Jahr) bzw. im Archiv (ältere Jahre).</p>
+        <p class="hint" style="margin-top:0;">Disziplin wählen, Dateien (PDF, Word, Excel) hineinziehen, Titel und Jahr bei Bedarf anpassen. Die Resultate erscheinen automatisch im passenden Ressort (aktuelles und letztes Jahr) bzw. im Archiv (ältere Jahre).</p>
         <div id="uploader-mount"></div>
       </div>
     </section>
@@ -251,9 +251,9 @@
         <tr>
           <td>${d.jahr || "–"}</td>
           <td>${d.disziplin ? escapeHtml(d.disziplin) : "–"}</td>
-          <td>${d.art === "schiessplan" ? '<span class="kind-chip">Schiessplan</span>' : "Resultat"}</td>
+          <td>${{ schiessplan: "Schiessplan", formular: "Formular", reglement: "Reglement" }[d.art] || "Rangliste"}${d.archiviert ? ' <span class="meta">(Archiv)</span>' : ""}</td>
           <td>
-            <a href="/result-documents/${escapeHtml(d.filename)}" target="_blank" rel="noopener">${escapeHtml(d.title)}</a>
+            <a href="${escapeHtml(encodeURI(d.href))}" target="_blank" rel="noopener">${escapeHtml(d.title)}</a>
             ${isRecent(d.created_at) ? '<span class="badge-new">Neu</span>' : ""}
           </td>
           ${isAdmin ? `<td><button type="button" class="icon-btn" data-edit="${d.id}">Bearbeiten</button> <button type="button" class="icon-btn" data-delete="${d.id}">Löschen</button></td>` : ""}

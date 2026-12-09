@@ -63,10 +63,12 @@
         const dateDe = (iso) => String(iso).split("-").reverse().join(".");
         ((results && results.documents) || []).forEach((d) =>
           all.push({
-            url: "/result-documents/" + d.filename,
-            title: d.title + (d.jahr ? ` (${d.jahr})` : ""),
-            type: "PDF",
-            keywords: "Resultat Rangliste " + (d.disziplin || ""),
+            url: d.href || "/result-documents/" + d.filename,
+            title: d.title + (d.jahr && d.art === "resultat" ? ` (${d.jahr})` : ""),
+            type: d.ext === "DOCX" || d.ext === "DOC" ? "Word" : d.ext === "XLSX" || d.ext === "XLS" ? "Excel" : "PDF",
+            keywords:
+              ({ schiessplan: "Schiessplan", formular: "Formular Anmeldung", reglement: "Reglement Vorschrift" }[d.art] || "Resultat Rangliste") +
+              " " + (d.disziplin || "") + (d.archiviert ? " Archiv" : ""),
           })
         );
         ((anmeldungen && anmeldungen.anmeldungen) || []).forEach((a) =>

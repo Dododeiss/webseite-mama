@@ -2067,3 +2067,17 @@ main [id] {
   width: auto;
   margin-top: 0.25rem;
 }
+
+/* Ressort-Dokumente: oben ohne Jahreszahl, darunter die Ranglisten nach Jahr */
+
+.fixed-docs:not(:empty) {
+  margin-bottom: 1.25rem;
+}
+
+.doc-group-title {
+  margin: 0 0 0.6rem;
+}
+
+.year-archive-btn {
+  margin: 0 0 0.5rem;
+}

@@ -10,15 +10,22 @@
     "Goldig Züri-Träffer",
     "Sonstiges",
   ];
+  // Art eines Dokuments: Ranglisten stehen nach Jahr geordnet, die anderen drei oben ohne Jahreszahl.
   const ARTEN = [
+    ["resultat", "Rangliste / Resultat"],
     ["schiessplan", "Schiessplan"],
-    ["resultat", "Resultat"],
+    ["formular", "Formular"],
+    ["reglement", "Reglement"],
   ];
-  const ART_LABEL = { schiessplan: "Schiessplan", resultat: "Resultat" };
+  const KIND_ORDER = { schiessplan: 0, formular: 1, reglement: 2, resultat: 3 };
+  const KIND_LABEL = { schiessplan: "Schiessplan", formular: "Formular", reglement: "Reglement" };
+  const KIND_PLURAL = { formular: "Formulare", schiessplan: "Schiessplan", reglement: "Reglemente" };
   const SCHIESSPLAN_RE = /schiessplan|schiessdaten/i;
+  const FILE_RE = /\.(pdf|docx?|xlsx?)$/i;
   const docsById = new Map();
 
-  // Ressort-Tabs zeigen das aktuelle und das letzte Jahr, ältere Jahre erscheinen im Archiv.
+  // Ressort-Tabs zeigen automatisch das aktuelle und das letzte Jahr; Ältere und von Hand archivierte
+  // Ranglisten stehen im Archiv.
   const CURRENT_YEAR = new Date().getFullYear();
   const RESSORT_FROM_YEAR = CURRENT_YEAR - 1;
 
@@ -33,6 +40,10 @@
   function isRecent(createdAt) {
     const ageMs = Date.now() - new Date(String(createdAt).replace(" ", "T") + "Z").getTime();
     return ageMs >= 0 && ageMs < 7 * 24 * 60 * 60 * 1000;
+  }
+
+  function isArchived(d) {
+    return d.archiviert === 1 || (d.art === "resultat" && d.jahr != null && d.jahr < RESSORT_FROM_YEAR);
   }
 
   async function fetchDocs() {
@@ -59,10 +70,11 @@
   }
 
   function kindChip(art) {
-    return art === "schiessplan" ? '<span class="kind-chip">Schiessplan</span>' : "";
+    return KIND_LABEL[art] ? `<span class="kind-chip">${KIND_LABEL[art]}</span>` : "";
   }
 
-  // Schiessplan steht in jeder Liste vor den Resultaten (auch bei fest eingetragenen Dokumenten).
+  // Reihenfolge in jeder Liste: Schiessplan, Formulare, Reglemente, danach die Ranglisten.
+  // Auch fest eingetragene Dokumente (z. B. im Archiv) werden nach «Schiessplan» im Namen einsortiert.
   function sortKinds(root) {
     root.querySelectorAll("ul.doc-list").forEach((ul) => {
       const items = [...ul.children].filter((li) => li.tagName === "LI" && li.querySelector("a"));
@@ -80,27 +92,38 @@
           else li.appendChild(chip);
         }
       });
-      const plans = items.filter((li) => li.getAttribute("data-art") === "schiessplan");
-      const rest = items.filter((li) => li.getAttribute("data-art") !== "schiessplan");
-      [...plans, ...rest].forEach((li) => ul.appendChild(li));
+      const rank = (li) => (KIND_ORDER[li.getAttribute("data-art")] ?? 3);
+      items
+        .map((li, i) => ({ li, i }))
+        .sort((a, b) => rank(a.li) - rank(b.li) || a.i - b.i)
+        .forEach(({ li }) => ul.appendChild(li));
     });
   }
 
-  function docItem(doc, isAdmin) {
+  function docItem(doc, isAdmin, ctx) {
     const li = document.createElement("li");
     li.setAttribute("data-dynamic", "1");
+    let buttons = "";
+    if (isAdmin) {
+      buttons += `<button type="button" class="icon-btn" data-edit-doc="${doc.id}">Bearbeiten</button>`;
+      if (ctx === "archiv") {
+        if (doc.archiviert === 1) {
+          buttons += `<button type="button" class="icon-btn" data-archive-doc="${doc.id}" data-to="0">Zurück ins Ressort</button>`;
+        }
+      } else {
+        buttons += `<button type="button" class="icon-btn" data-archive-doc="${doc.id}" data-to="1">Ins Archiv</button>`;
+      }
+      buttons += `<button type="button" class="icon-btn" data-delete-doc="${doc.id}">Löschen</button>`;
+    }
     li.innerHTML =
-      `<a href="/result-documents/${esc(doc.filename)}" target="_blank" rel="noopener">${esc(doc.title)}</a>` +
+      `<a href="${esc(encodeURI(doc.href || "/result-documents/" + doc.filename))}" target="_blank" rel="noopener">${esc(doc.title)}</a>` +
       `<span class="doc-extras">` +
       (isRecent(doc.created_at) ? '<span class="badge-new">Neu</span>' : "") +
       kindChip(doc.art) +
-      '<span class="doc-ext">PDF</span>' +
-      (isAdmin
-        ? `<button type="button" class="icon-btn" data-edit-doc="${doc.id}">Bearbeiten</button>` +
-          `<button type="button" class="icon-btn" data-delete-doc="${doc.id}">Löschen</button>`
-        : "") +
+      `<span class="doc-ext">${esc(doc.ext || "PDF")}</span>` +
+      buttons +
       `</span>`;
-    li.setAttribute("data-art", doc.art === "schiessplan" ? "schiessplan" : "resultat");
+    li.setAttribute("data-art", KIND_ORDER[doc.art] !== undefined ? doc.art : "resultat");
     return li;
   }
 
@@ -110,16 +133,17 @@
     return m ? Number(m[1]) : null;
   }
 
-  function newYearCard(year, label) {
+  function newYearCard(year, label, archiveBtn) {
     const card = document.createElement("div");
     card.className = "card";
     card.setAttribute("data-dynamic-card", "1");
     card.innerHTML = `<h4>${esc(label || year)}</h4><ul class="doc-list"></ul>`;
+    if (archiveBtn) card.setAttribute("data-year", String(year));
     return card;
   }
 
   // Fügt Dokumente einer Jahres-Karte hinzu: bestehende Karte desselben Jahres erweitern, sonst neue Karte einsortieren.
-  function addToYearCards(scope, groups, docs, isAdmin, merge) {
+  function addToYearCards(scope, groups, docs, isAdmin, ctx) {
     const byYear = new Map();
     docs.forEach((d) => {
       const key = d.jahr == null ? "none" : d.jahr;
@@ -135,11 +159,11 @@
     years.forEach((key) => {
       const items = byYear.get(key);
       let card = null;
-      if (key !== "none" && merge !== false) {
+      if (key !== "none") {
         card = [...scope.querySelectorAll(".card")].find((c) => yearOfCard(c) === key) || null;
       }
       if (!card) {
-        card = newYearCard(key, key === "none" ? "Weitere" : key);
+        card = newYearCard(key, key === "none" ? "Weitere" : key, ctx !== "archiv" && key !== "none");
         const cards = [...groups.children];
         const before = cards.find((c) => {
           const y = yearOfCard(c);
@@ -148,9 +172,25 @@
         if (before) groups.insertBefore(card, before);
         else groups.appendChild(card);
       }
+      if (isAdmin && ctx !== "archiv" && key !== "none" && !card.querySelector("[data-archive-year]")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "icon-btn year-archive-btn";
+        btn.setAttribute("data-archive-year", String(key));
+        btn.setAttribute("data-dynamic", "1");
+        btn.textContent = "Ganzes Jahr ins Archiv";
+        card.querySelector(":scope > h4").insertAdjacentElement("afterend", btn);
+      }
       const ul = card.querySelector("ul.doc-list");
-      items.forEach((d) => ul.appendChild(docItem(d, isAdmin)));
+      items.forEach((d) => ul.appendChild(docItem(d, isAdmin, ctx)));
     });
+  }
+
+  // Oberer Kasten ohne Jahreszahl: Formulare, Schiessplan, Reglemente.
+  function fixedTitle(docs) {
+    const names = ["formular", "schiessplan", "reglement"].filter((k) => docs.some((d) => d.art === k)).map((k) => KIND_PLURAL[k]);
+    if (names.length <= 1) return names[0] || "";
+    return names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
   }
 
   function clearDynamic(root) {
@@ -160,7 +200,7 @@
 
   function suggestTitle(filename) {
     return filename
-      .replace(/\.pdf$/i, "")
+      .replace(FILE_RE, "")
       .replace(/[-_]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
@@ -169,6 +209,13 @@
   function suggestYear(filename) {
     const m = filename.match(/(?:^|[^0-9])((?:19|20)\d{2})(?![0-9])/);
     return m ? Number(m[1]) : CURRENT_YEAR;
+  }
+
+  function suggestArt(filename) {
+    if (SCHIESSPLAN_RE.test(filename)) return "schiessplan";
+    if (/reglement/i.test(filename)) return "reglement";
+    if (/anmeld|formular|bestell/i.test(filename)) return "formular";
+    return "resultat";
   }
 
   // ---------- Upload-Baustein ----------
@@ -188,12 +235,13 @@
          </div>`;
     root.innerHTML = `
       ${selectHtml}
-      <div class="uploader-drop" data-role="drop" tabindex="0" role="button" aria-label="PDF-Dateien auswählen oder hierher ziehen">
-        <strong>PDF-Dateien hierher ziehen</strong>
-        <span>oder klicken zum Auswählen – mehrere Dateien auf einmal möglich</span>
+      <div class="uploader-drop" data-role="drop" tabindex="0" role="button" aria-label="Dateien auswählen oder hierher ziehen">
+        <strong>Dateien hierher ziehen</strong>
+        <span>oder klicken zum Auswählen – PDF, Word oder Excel, mehrere Dateien auf einmal möglich</span>
       </div>
-      <input type="file" accept="application/pdf,.pdf" multiple hidden data-role="input">
+      <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,application/pdf" multiple hidden data-role="input">
       <ul class="uploader-list" data-role="list"></ul>
+      <p class="hint">Schiessplan, Formulare und Reglemente stehen oben ohne Jahreszahl, Ranglisten darunter nach Jahr.</p>
       <div class="uploader-actions">
         <button type="button" class="btn primary" data-role="submit" disabled>Hochladen</button>
       </div>
@@ -219,10 +267,11 @@
       entries.forEach((entry, i) => {
         const li = document.createElement("li");
         li.className = "uploader-row" + (entry.state ? " is-" + entry.state : "");
+        const off = entry.state === "done" ? "disabled" : "";
         li.innerHTML = `
-          <input type="text" class="uploader-title" value="${esc(entry.title)}" aria-label="Titel" ${entry.state === "done" ? "disabled" : ""}>
-          <input type="number" class="uploader-year" min="1900" max="2100" value="${entry.year}" aria-label="Jahr" ${entry.state === "done" ? "disabled" : ""}>
-          <select class="uploader-art" aria-label="Art" ${entry.state === "done" ? "disabled" : ""}>
+          <input type="text" class="uploader-title" value="${esc(entry.title)}" aria-label="Titel" ${off}>
+          <input type="number" class="uploader-year" min="1900" max="2100" value="${entry.year}" aria-label="Jahr" ${off}>
+          <select class="uploader-art" aria-label="Art" ${off}>
             ${ARTEN.map(([v, l]) => `<option value="${v}"${entry.art === v ? " selected" : ""}>${l}</option>`).join("")}
           </select>
           <span class="uploader-status">${esc(entry.status || "")}</span>
@@ -240,21 +289,19 @@
     }
 
     function addFiles(fileList) {
-      const files = Array.from(fileList).filter(
-        (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name)
-      );
+      const files = Array.from(fileList).filter((f) => FILE_RE.test(f.name));
       const skipped = fileList.length - files.length;
       files.forEach((file) =>
         entries.push({
           file,
           title: suggestTitle(file.name),
           year: suggestYear(file.name),
-          art: SCHIESSPLAN_RE.test(file.name) ? "schiessplan" : "resultat",
+          art: suggestArt(file.name),
           status: "",
           state: "",
         })
       );
-      setMessage(skipped ? `${skipped} Datei(en) übersprungen – nur PDF ist erlaubt.` : "", skipped ? "error" : "");
+      setMessage(skipped ? `${skipped} Datei(en) übersprungen – nur PDF, Word und Excel sind erlaubt.` : "", skipped ? "error" : "");
       render();
     }
 
@@ -316,7 +363,7 @@
           entry.state = "done";
           entry.status = "✓ hochgeladen";
           ok++;
-          if (Number(entry.year) < RESSORT_FROM_YEAR) archived++;
+          if (entry.art === "resultat" && Number(entry.year) < RESSORT_FROM_YEAR) archived++;
         } catch (err) {
           entry.state = "error";
           entry.status = err.message;
@@ -351,6 +398,15 @@
     return res.ok;
   }
 
+  async function patchDoc(id, fields) {
+    const res = await fetch("/api/results/" + id, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fields),
+    });
+    return res.ok;
+  }
+
   let editDialog = null;
 
   function ensureEditDialog() {
@@ -369,6 +425,9 @@
         </div>
         <div class="form-field"><label>Disziplin</label>
           <select data-role="disziplin">${DISZIPLINEN.map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("")}</select>
+        </div>
+        <div class="form-field">
+          <label class="checkbox-row"><input type="checkbox" data-role="archiviert"> Im Archiv anzeigen statt im Ressort</label>
         </div>
         <p class="form-message" role="alert" data-role="message"></p>
         <div class="uploader-actions">
@@ -390,7 +449,8 @@
     const q = (r) => dlg.querySelector('[data-role="' + r + '"]');
     q("title").value = doc.title;
     q("jahr").value = doc.jahr == null ? "" : doc.jahr;
-    q("art").value = doc.art === "schiessplan" ? "schiessplan" : "resultat";
+    q("art").value = KIND_ORDER[doc.art] !== undefined ? doc.art : "resultat";
+    q("archiviert").checked = doc.archiviert === 1;
     const disz = q("disziplin");
     if (doc.disziplin && ![...disz.options].some((o) => o.value === doc.disziplin)) {
       const opt = document.createElement("option");
@@ -414,6 +474,7 @@
             jahr: q("jahr").value,
             art: q("art").value,
             disziplin: disz.value,
+            archiviert: q("archiviert").checked,
           }),
         });
         const data = await res.json();
@@ -430,11 +491,28 @@
     dlg.showModal();
   }
 
+  // Bearbeiten, Archivieren und Löschen per Knopf neben dem Dokument (nur für Admins sichtbar).
   function bindDelete(refresh) {
     document.addEventListener("click", async (event) => {
       const edit = event.target.closest("[data-edit-doc]");
       if (edit) {
         openEdit(edit.getAttribute("data-edit-doc"), refresh);
+        return;
+      }
+      const arch = event.target.closest("[data-archive-doc]");
+      if (arch) {
+        const to = arch.getAttribute("data-to") === "1";
+        if (await patchDoc(arch.getAttribute("data-archive-doc"), { archiviert: to })) refresh();
+        return;
+      }
+      const yearBtn = event.target.closest("[data-archive-year]");
+      if (yearBtn) {
+        const card = yearBtn.closest(".card");
+        const ids = [...card.querySelectorAll("[data-archive-doc]")].map((b) => b.getAttribute("data-archive-doc"));
+        if (!ids.length) return;
+        if (!confirm(`Alle ${ids.length} Dokumente von ${yearBtn.getAttribute("data-archive-year")} ins Archiv verschieben? Sie lassen sich dort einzeln wieder zurückholen.`)) return;
+        await Promise.all(ids.map((id) => patchDoc(id, { archiviert: true })));
+        refresh();
         return;
       }
       const btn = event.target.closest("[data-delete-doc]");
@@ -445,28 +523,40 @@
   }
 
   // ---------- Ressorts-Seite ----------
-  // map: { sectionId: "Disziplin" }
+  // map: { elementId: "Disziplin" }. Das Element enthält entweder eine .section-title-Zeile (Ressort)
+  // oder eine Überschrift (Jugend); optional bestimmt ein [data-docs-here]-Element die Stelle.
   async function initRessorts(map) {
     const isAdmin = await fetchIsAdmin();
 
-    // pro Tab: Container + (für Admins) Upload-Feld
-    Object.entries(map).forEach(([sectionId, disziplin]) => {
+    Object.entries(map).forEach(([sectionId]) => {
       const section = document.getElementById(sectionId);
       if (!section) return;
       const wrap = document.createElement("div");
       wrap.className = "ressort-uploads";
-      wrap.innerHTML = '<div class="doc-groups" data-role="groups"></div>';
-      const title = section.querySelector(".section-title") || section.querySelector("h3");
-      title.insertAdjacentElement("afterend", wrap);
-
-      if (isAdmin) {
-        const details = document.createElement("details");
-        details.className = "upload-box";
-        details.innerHTML = `<summary class="btn ghost">＋ Schiessplan oder Resultat hochladen</summary>`;
-        details.appendChild(buildUploader({ disziplin, onUploaded: refresh }));
-        wrap.insertBefore(details, wrap.firstChild);
+      wrap.innerHTML =
+        '<div class="fixed-docs" data-role="fixed"></div>' +
+        '<h3 class="doc-group-title" data-role="results-title" hidden>Ranglisten</h3>' +
+        '<div class="doc-groups" data-role="groups"></div>';
+      const here = section.querySelector("[data-docs-here]");
+      if (here) {
+        here.appendChild(wrap);
+      } else {
+        const title = section.querySelector(".section-title") || section.querySelector("h3");
+        title.insertAdjacentElement("afterend", wrap);
       }
     });
+
+    function attachUploaders() {
+      if (!isAdmin) return;
+      Object.entries(map).forEach(([sectionId, disziplin]) => {
+        const wrap = document.getElementById(sectionId).querySelector(".ressort-uploads");
+        const details = document.createElement("details");
+        details.className = "upload-box";
+        details.innerHTML = `<summary class="btn ghost">＋ Dokument hochladen (Schiessplan, Formular, Reglement, Rangliste)</summary>`;
+        details.appendChild(buildUploader({ disziplin, onUploaded: refresh }));
+        wrap.insertBefore(details, wrap.firstChild);
+      });
+    }
 
     async function refresh() {
       const docs = await fetchDocs();
@@ -474,16 +564,31 @@
         const section = document.getElementById(sectionId);
         if (!section) return;
         clearDynamic(section);
+        const mine = docs.filter((d) => d.disziplin === disziplin && !isArchived(d));
+        const fixed = mine.filter((d) => d.art !== "resultat");
+        const results = mine.filter((d) => d.art === "resultat");
+
+        const fixedBox = section.querySelector('[data-role="fixed"]');
+        fixedBox.innerHTML = "";
+        if (fixed.length) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.setAttribute("data-dynamic-card", "1");
+          card.innerHTML = `<h4>${esc(fixedTitle(fixed))}</h4><ul class="doc-list"></ul>`;
+          const ul = card.querySelector("ul");
+          fixed.forEach((d) => ul.appendChild(docItem(d, isAdmin, "ressort")));
+          fixedBox.appendChild(card);
+        }
+
+        section.querySelector('[data-role="results-title"]').hidden = !results.length;
         const groups = section.querySelector('[data-role="groups"]');
-        const visible = docs.filter(
-          (d) => d.disziplin === disziplin && (d.jahr == null || d.jahr >= RESSORT_FROM_YEAR)
-        );
-        if (visible.length) addToYearCards(section, groups, visible, isAdmin);
+        if (results.length) addToYearCards(section, groups, results, isAdmin, "ressort");
         sortKinds(section);
       });
     }
 
     bindDelete(refresh);
+    attachUploaders();
     refresh();
   }
 
@@ -501,7 +606,7 @@
       host.querySelectorAll("[data-dynamic-card]").forEach((n) => n.remove());
 
       Object.entries(blocks).forEach(([disziplin, cfg]) => {
-        const old = docs.filter((d) => d.disziplin === disziplin && d.jahr != null && d.jahr < RESSORT_FROM_YEAR);
+        const old = docs.filter((d) => d.disziplin === disziplin && isArchived(d));
         if (!old.length) return;
         let block = document.getElementById(cfg.id);
         if (!block) {
@@ -519,7 +624,7 @@
           const note = block.querySelector(".empty-note");
           block.insertBefore(groups, note);
         }
-        addToYearCards(block, groups, old, isAdmin);
+        addToYearCards(block, groups, old, isAdmin, "archiv");
       });
       sortKinds(host);
     }
@@ -531,16 +636,16 @@
   window.ResultsUI = {
     DISZIPLINEN,
     ARTEN,
-    ART_LABEL,
     RESSORT_FROM_YEAR,
-    openEdit,
-    sortKinds,
     esc,
     isRecent,
+    isArchived,
     fetchDocs,
     fetchIsAdmin,
     buildUploader,
     bindDelete,
+    openEdit,
+    sortKinds,
     initRessorts,
     initArchiv,
   };

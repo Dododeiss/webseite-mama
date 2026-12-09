@@ -144,6 +144,44 @@ db.exec("UPDATE result_documents SET disziplin = 'Lupi Bezirksmatch' WHERE diszi
 
 db.exec("UPDATE result_documents SET disziplin = 'Jugend Gewehr 300m' WHERE disziplin = 'Jugend / Nachwuchs'");
 
+// Dokumente in den Ressorts: Link auf eine Datei im Projektordner (url) und manuelles Archivieren.
+if (!db.prepare("PRAGMA table_info(result_documents)").all().some((c) => c.name === "url")) {
+  db.exec("ALTER TABLE result_documents ADD COLUMN url TEXT");
+}
+if (!db.prepare("PRAGMA table_info(result_documents)").all().some((c) => c.name === "archiviert")) {
+  db.exec("ALTER TABLE result_documents ADD COLUMN archiviert INTEGER NOT NULL DEFAULT 0");
+}
+
+// Einmalig: die bisher fest in der Seite eingetragenen Ressort-Dokumente in die Verwaltung übernehmen,
+// damit Admins sie bearbeiten, archivieren und löschen können. 2025 landet dabei im Archiv.
+db.exec("CREATE TABLE IF NOT EXISTS schema_flags (name TEXT PRIMARY KEY)");
+(function importRessortDokumente() {
+  const FLAG = "import-ressort-dokumente-1";
+  if (db.prepare("SELECT 1 FROM schema_flags WHERE name = ?").get(FLAG)) return;
+  const owner =
+    db.prepare("SELECT id FROM users WHERE role = 'admin' ORDER BY id LIMIT 1").get() ||
+    db.prepare("SELECT id FROM users ORDER BY id LIMIT 1").get();
+  if (!owner) return; // noch keine Benutzer: beim nächsten Start erneut versuchen
+  const seedFile = require("path").join(__dirname, "seed", "ressort-dokumente.json");
+  if (!require("fs").existsSync(seedFile)) return;
+  const docs = JSON.parse(require("fs").readFileSync(seedFile, "utf8"));
+  const insert = db.prepare(
+    `INSERT INTO result_documents (title, filename, original_name, jahr, disziplin, art, url, archiviert, uploaded_by, created_at)
+     VALUES (?, '', ?, ?, ?, ?, ?, ?, ?, '2025-12-31 00:00:00')`
+  );
+  db.exec("BEGIN");
+  try {
+    for (const d of docs) {
+      insert.run(d.title, d.url.split("/").pop(), d.jahr, d.disziplin, d.art, d.url, d.archiviert ? 1 : 0, owner.id);
+    }
+    db.prepare("INSERT INTO schema_flags (name) VALUES (?)").run(FLAG);
+    db.exec("COMMIT");
+  } catch (err) {
+    db.exec("ROLLBACK");
+    throw err;
+  }
+})();
+
 // One-off migration: earlier versions had results.user_id (self-entry only).
 // If that old column is still around, rebuild the table with the new
 // entered_by_user_id / subject_name / subject_verein columns instead.
