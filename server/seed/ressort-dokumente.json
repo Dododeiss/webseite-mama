@@ -1,0 +1,362 @@
+[
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Werbe Bestell und Erhebungs Formular",
+  "url": "assets/ressorts/feldschiessen/formulare/Werbe-Bestell-und-Erhebungs-Formular.pdf",
+  "jahr": null,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "kromer-shooting feldschiessen-2021",
+  "url": "assets/ressorts/feldschiessen/formulare/kromer-shooting-feldschiessen-2021.pdf",
+  "jahr": null,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Reglement der Gottfried-Keller-Plakette",
+  "url": "assets/ressorts/feldschiessen/gottfried-keller-medaille/Reglement-der-Gottfriedkellerplakatte.pdf",
+  "jahr": null,
+  "art": "reglement",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Einzelrangliste 25-50m Feldschiessen 2025",
+  "url": "assets/ressorts/feldschiessen/2025/Einzelrangliste-25-50m-Feldschiessen-2025-1-.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Einzelrangliste 300m Feldschiessen 2025",
+  "url": "assets/ressorts/feldschiessen/2025/Einzelrangliste-300m-Feldschiessen-2025.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Vereinsrangliste 25-50m Feldschiessen 2025",
+  "url": "assets/ressorts/feldschiessen/2025/Vereinsrangliste-25-50m-Feldschiessen-2025.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Feldschiessen",
+  "title": "Vereinsrangliste 300m Feldschiessen 2025",
+  "url": "assets/ressorts/feldschiessen/2025/Vereinsrangliste-300m-Feldschiessen-2025.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Feldstich",
+  "title": "Reglement Feldstich 2016",
+  "url": "assets/ressorts/feldstich/3-12-01-d-Reglement-Feldstich-2016.pdf",
+  "jahr": null,
+  "art": "reglement",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "2026 Bezirkslupimatch Auflage",
+  "url": "assets/ressorts/lupi/2026/2026-Bezirkslupimatch-Auflage.pdf",
+  "jahr": 2026,
+  "art": "resultat",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "2026 Bezirkslupimatch Meisterschaft",
+  "url": "assets/ressorts/lupi/2026/2026-Bezirkslupimatch-Meisterschaft.pdf",
+  "jahr": 2026,
+  "art": "resultat",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "Schiessplan 2024/25 – Probstei Lupi Match",
+  "url": "assets/ressorts/lupi/2025/2024-25-Probstei-Lupi-Match-Schiessplan-2025.pdf",
+  "jahr": 2025,
+  "art": "schiessplan",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "2025 Auflagestich 30 Schuss Rangliste",
+  "url": "assets/ressorts/lupi/2025/2025-Auflsagestich-30-Schuss-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "2025 Klappscheibe 20 Schuss Rangliste",
+  "url": "assets/ressorts/lupi/2025/2025-Klappscheibe-20-Schuss-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Lupi Bezirksmatch",
+  "title": "2025 Lupi-Probstei-Match 40 Schuss Rangliste",
+  "url": "assets/ressorts/lupi/2025/2025-Lupi-Probstei-Match-40-Schuss-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Schiessplan 2026",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2024/2026-BSVZ-Bezirksverbandsschiessen-Schiessplan.pdf",
+  "jahr": 2026,
+  "art": "schiessplan",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Rangliste 2025 300m Auszahler",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Rangliste-Bezirksverbandsschiessen-2025-300m-Auszahler.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Rangliste 25m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Rangliste-Bezirksverbandsschiessen-25m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Rangliste 300m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Rangliste-Bezirksverbandsschiessen-300m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Rangliste 50m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Rangliste-Bezirksverbandsschiessen-50m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Vereinsrangliste 25m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Verein-Rangliste-Bezirksverbandsschiessen-25m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Vereinsrangliste 300m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Verein-Rangliste-Bezirksverbandsschiessen-300m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksverbandsschiessen",
+  "title": "Vereinsrangliste 50m",
+  "url": "assets/ressorts/bezirksverbandsschiessen/2025/Verein-Rangliste-Bezirksverbandsschiessen-50m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Anmeldung Kat. A",
+  "url": "assets/ressorts/bezirkskonkurrenz/formulare/2024-Bezirkskonkurrenz-Kat-A-Anmeldung.xlsx",
+  "jahr": null,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Anmeldung Kat. B",
+  "url": "assets/ressorts/bezirkskonkurrenz/formulare/2024-Bezirkskonkurrenz-Kat-B-Anmeldung.xlsx",
+  "jahr": null,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Anmeldung Kat. C",
+  "url": "assets/ressorts/bezirkskonkurrenz/formulare/2024-Bezirkskonkurrenz-Kat-C-Anmeldung.xlsx",
+  "jahr": null,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Reglement (aktuell)",
+  "url": "assets/ressorts/bezirkskonkurrenz/formulare/Reglement-Bezirkskonkurrenz.pdf",
+  "jahr": null,
+  "art": "reglement",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Reglement BSVZ V004 (2014)",
+  "url": "assets/ressorts/bezirkskonkurrenz/formulare/Reglement-Bezirkskonkurrenz-BSVZ-20140318-V004.pdf",
+  "jahr": null,
+  "art": "reglement",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Rangliste Kat. A",
+  "url": "assets/ressorts/bezirkskonkurrenz/2025/2025-Bezirkskonkurrenz-Kat-A-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Rangliste Kat. B",
+  "url": "assets/ressorts/bezirkskonkurrenz/2025/2025-Bezirkskonkurrenz-Kat-B-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirkskonkurrenz",
+  "title": "Rangliste Kat. C",
+  "url": "assets/ressorts/bezirkskonkurrenz/2025/2025-Bezirkskonkurrenz-Kat-C-Rangliste.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Schiessplan 2026",
+  "url": "assets/ressorts/bezirksmatch/formulare/2026-BSVZ-Bezirksmatch-Schiessplan.pdf",
+  "jahr": 2026,
+  "art": "schiessplan",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Anmeldung Pistole 2026",
+  "url": "assets/ressorts/bezirksmatch/formulare/2026-Anm-Pist-BM.docx",
+  "jahr": 2026,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Anmeldung 300m",
+  "url": "assets/ressorts/bezirksmatch/formulare/Bezirksmatch-300m-Anmeldung.xlsx",
+  "jahr": 2026,
+  "art": "formular",
+  "archiviert": 0
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Rangliste 20er",
+  "url": "assets/ressorts/bezirksmatch/2025/2025-Rangliste-Bezirskmatch-20er.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Rangliste 25m",
+  "url": "assets/ressorts/bezirksmatch/2025/2025-Rangliste-Bezirskmatch-25m.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Rangliste 300m Kat. A",
+  "url": "assets/ressorts/bezirksmatch/2025/2025-Rangliste-Bezirskmatch-300m-Kat-A.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Rangliste 300m Kat. D",
+  "url": "assets/ressorts/bezirksmatch/2025/2025-Rangliste-Bezirskmatch-300m-Kat-D.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Bezirksmatch",
+  "title": "Rangliste 300m Kat. E",
+  "url": "assets/ressorts/bezirksmatch/2025/2025-Rangliste-Bezirskmatch-300m-Kat-E.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "G10 13–14-Jährige",
+  "url": "assets/ressorts/gzt/2025/G10-13-14-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "G10 15-Jährige",
+  "url": "assets/ressorts/gzt/2025/G10-15-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "G10 8–12-Jährige",
+  "url": "assets/ressorts/gzt/2025/G10-8-12-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "G10 Sitzend Aufgelegt",
+  "url": "assets/ressorts/gzt/2025/G10-Sitzend-Aufgelegt.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "P10 13–14-Jährige",
+  "url": "assets/ressorts/gzt/2025/P10-13-14-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "P10 15-Jährige",
+  "url": "assets/ressorts/gzt/2025/P10-15-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ },
+ {
+  "disziplin": "Goldig Züri-Träffer",
+  "title": "P10 8–12-Jährige",
+  "url": "assets/ressorts/gzt/2025/P10-8-12-Jaehrige.pdf",
+  "jahr": 2025,
+  "art": "resultat",
+  "archiviert": 1
+ }
+]
